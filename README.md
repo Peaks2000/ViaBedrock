@@ -11,9 +11,7 @@ The fork's crafting and creative inventory improvements incorporate ideas from [
 
 
 ### Standalone proxy (Serverside / Clientside)
-
-
-file).
+Coming soon.
 
 ### Fabric mod (Clientside)
 
