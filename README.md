@@ -1,8 +1,10 @@
-# ViaBedrock
+# ViaBedrockPeaks
 
-ViaVersion addon to add support for Minecraft: Bedrock Edition servers.
+ViaBedrockPeaks is the [ViaBedrock](https://github.com/ViaVersionAddons/ViaBedrock) fork used by [ViaFabricPlusPeaks](https://github.com/Peaks2000/ViaFabricPlusPeaks) to connect to Minecraft: Bedrock Edition servers.
 
-ViaBedrock aims to be as compatible and accurate as possible with the Minecraft: Bedrock Edition protocol.
+The `main` branch carries the translator used by ViaFabricPlusPeaks 6.0.0. It targets Java Edition 26.3 and Bedrock Edition 26.60–26.63. The `peaks/1.26.40-fixes` branch is available for builds that target Bedrock Edition 26.40.
+
+The fork's crafting and creative inventory improvements incorporate ideas from [Exterminate5573/ViaBedrock PR #3](https://github.com/Exterminate5573/ViaBedrock/pull/3).
 
 ## Usage
 
@@ -19,7 +21,7 @@ file).
 
 ### Fabric mod (Clientside)
 
-To use ViaBedrock as a Fabric mod, you can download the latest [ViaFabricPlus dev build](https://ci.viaversion.com/view/Platforms/job/ViaFabricPlus/).
+To use ViaBedrockPeaks with Fabric, download [ViaFabricPlusPeaks](https://github.com/Peaks2000/ViaFabricPlusPeaks/releases).
 
 ## Features
 
