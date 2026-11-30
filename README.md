@@ -1,4 +1,4 @@
-# ViaBedrock
+# ViaBedrockPeaks
 ViaVersion addon to add support for Minecraft: Bedrock Edition servers.
 
 ViaBedrock aims to be as compatible and accurate as possible with the Minecraft: Bedrock Edition protocol.
