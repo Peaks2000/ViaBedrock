@@ -28,4 +28,5 @@ public record EntityPropertyList(List<EntityProperty> intProperties, List<Entity
     public EntityProperty.FloatProperty floatProperty(final int index) {
         return index >= 0 && index < this.floatProperties.size() ? this.floatProperties.get(index) : null;
     }
+
 }

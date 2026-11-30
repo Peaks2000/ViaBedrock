@@ -61,9 +61,6 @@ public class ModelDefinitions {
         return this.legacyModels.get(identifier);
     }
 
-    public record LegacyModel(BedrockGeometryModel geometry, ResourcePack pack) {
-    }
-
     public BedrockGeometryModel getBlockModel(final String name) {
         return this.blockModels.get(name);
     }
@@ -74,6 +71,9 @@ public class ModelDefinitions {
 
     public Map<String, BedrockGeometryModel> entityModels() {
         return Collections.unmodifiableMap(this.entityModels);
+    }
+
+    public record LegacyModel(BedrockGeometryModel geometry, ResourcePack pack) {
     }
 
 }

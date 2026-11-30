@@ -96,7 +96,7 @@ public class CustomEntityResourceRewriter extends ItemModelResourceRewriter {
             content.putModel(LEGACY_MODEL_VARIANT, json);
             content.generateItemDefinition();
             storage.getConverterData().put(key, new LegacyEntityModel(getItemModel(key), model.getScale()));
-        } catch (RuntimeException e) {
+        } catch (final RuntimeException e) {
             ViaBedrock.getPlatform().getLogger().log(Level.WARNING, "Failed to convert legacy model for " + identifier, e);
             return new ItemModelContent(key);
         }
@@ -112,12 +112,6 @@ public class CustomEntityResourceRewriter extends ItemModelResourceRewriter {
 
     private static Map.Entry<String, LegacyBinding> legacy(final String mob, final String geometry, final String texture) {
         return Map.entry("minecraft:" + mob, new LegacyBinding("geometry." + geometry, "textures/entity/" + texture));
-    }
-
-    private record LegacyBinding(String geometry, String texture) {
-    }
-
-    public record LegacyEntityModel(ItemModel itemModel, float scale) {
     }
 
     private Content handleEntityDefinition(final ResourcePackStorage resourcePackStorage, final EntityDefinitions.EntityDefinition entityDefinition) {
@@ -144,6 +138,12 @@ public class CustomEntityResourceRewriter extends ItemModelResourceRewriter {
         }
         javaContent.generateItemDefinition();
         return javaContent;
+    }
+
+    private record LegacyBinding(String geometry, String texture) {
+    }
+
+    public record LegacyEntityModel(ItemModel itemModel, float scale) {
     }
 
 }

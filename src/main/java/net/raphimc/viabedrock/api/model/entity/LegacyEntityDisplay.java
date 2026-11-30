@@ -92,4 +92,5 @@ final class LegacyEntityDisplay extends Entity {
         wrapper.write(Types.DOUBLE, (double) this.owner.position.y());
         wrapper.write(Types.DOUBLE, (double) this.owner.position.z());
     }
+
 }
