@@ -6,17 +6,13 @@ The `main` branch carries the translator used by ViaFabricPlusPeaks 6.0.0. It ta
 
 The fork's crafting and creative inventory improvements incorporate ideas from [Exterminate5573/ViaBedrock PR #3](https://github.com/Exterminate5573/ViaBedrock/pull/3).
 
-## Usage
 
-**ViaBedrock is in very early stages of development and NOT intended for regular use yet.**
 
-**Do not report any bugs yet. There are still a lot of things which are not implemented yet.**
 
-If you want to talk about ViaBedrock or learn more about it you can join my [Discord](https://raphimc.net/discord).
 
 ### Standalone proxy (Serverside / Clientside)
 
-To use ViaBedrock independently of any server or client software, you can download the latest [ViaProxy dev build](https://build.lenni0451.net/job/ViaProxy/) (Click on the **ViaProxy-x.x.x.jar**
+
 file).
 
 ### Fabric mod (Clientside)
@@ -25,7 +21,7 @@ To use ViaBedrockPeaks with Fabric, download [ViaFabricPlusPeaks](https://github
 
 ## Features
 
-Here is an overview of the current and planned features in ViaBedrock.
+Here is an overview of the current and planned features in ViaBedrockPeaks
 
 - [x] Pinging
 - [x] Joining
