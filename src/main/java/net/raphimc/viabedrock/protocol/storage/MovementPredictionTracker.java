@@ -38,6 +38,15 @@ public final class MovementPredictionTracker {
         return tick > this.lastPositionSyncTick && tick <= currentTick && tick >= currentTick - rewindHistorySize;
     }
 
+    public void recordTakeoff(final long tick) {
+        this.lastTakeoffTick = tick;
+    }
+
+    public Position3f movementSinceLastSnapshot(final Position3f position) {
+        final var previous = this.snapshots.lastEntry();
+        return previous == null ? Position3f.ZERO : position.subtract(previous.getValue().position());
+    }
+
     public void record(final long tick, final Position3f position, final Position3f movement, final boolean onGround,
                        final boolean horizontalCollision, final boolean continuousVerticalMovement,
                        final int rewindHistorySize) {
@@ -105,6 +114,10 @@ public final class MovementPredictionTracker {
             || (movedHorizontally && !authoritativeOnGround && correctionDelta.y() < -CORRECTION_EPSILON));
         final boolean newerGroundedStep = correctedSnapshot.onGround() && authoritativeOnGround && currentOnGround
             && movedHorizontally && !laterNonAscendingPosition;
+        final boolean clearedBeforeTakeoff = historical && newerTakeoff && this.lastTakeoffTick > tick
+            && correctedSnapshot.onGround() && correctedSnapshot.horizontalCollision() && !currentHorizontalCollision;
+        final boolean preserveX = clearedBeforeTakeoff && stabilizeX;
+        final boolean preserveZ = clearedBeforeTakeoff && stabilizeZ;
         final boolean stabilizeVertical = historical && (continuousVerticalMovement
             || (laterVerticalDescent && currentOnGround) || laterLanding
             || (laterNonAscendingPosition && verticalStabilizationInput) || newerTakeoff || newerGroundedStep);
@@ -112,9 +125,9 @@ public final class MovementPredictionTracker {
         this.snapshots.tailMap(tick, true).replaceAll((snapshotTick, snapshot) -> {
             final Position3f position = snapshot.position().add(correctionDelta);
             final Position3f replayed = snapshotTick == tick ? authoritativePosition : new Position3f(
-                stabilizeX ? authoritativePosition.x() : position.x(),
+                preserveX ? snapshot.position().x() : stabilizeX ? authoritativePosition.x() : position.x(),
                 stabilizeVertical ? snapshot.position().y() : position.y(),
-                stabilizeZ ? authoritativePosition.z() : position.z()
+                preserveZ ? snapshot.position().z() : stabilizeZ ? authoritativePosition.z() : position.z()
             );
             return new Snapshot(replayed, snapshot.movement(),
                 snapshotTick == tick ? authoritativeOnGround : snapshot.onGround(),
@@ -123,15 +136,16 @@ public final class MovementPredictionTracker {
         });
 
         final Position3f replayedPosition = new Position3f(
-            stabilizeX ? authoritativePosition.x() : currentPosition.x() + correctionDelta.x(),
+            preserveX ? currentPosition.x() : stabilizeX ? authoritativePosition.x() : currentPosition.x() + correctionDelta.x(),
             stabilizeVertical ? currentPosition.y() : currentPosition.y() + correctionDelta.y(),
-            stabilizeZ ? authoritativePosition.z() : currentPosition.z() + correctionDelta.z()
+            preserveZ ? currentPosition.z() : stabilizeZ ? authoritativePosition.z() : currentPosition.z() + correctionDelta.z()
         );
 
         // An older correction must not overwrite the current collision state. A correction
         // for the current tick, however, carries the authoritative on-ground value for it.
         final boolean replayedOnGround = tick == currentTick ? authoritativeOnGround : currentOnGround;
-        return new Correction(replayedPosition, replayedOnGround, true, stabilizeX, stabilizeZ, stabilizeVertical);
+        return new Correction(replayedPosition, replayedOnGround, true, stabilizeX && !preserveX,
+            stabilizeZ && !preserveZ, stabilizeVertical);
     }
 
     private static boolean rejectedMovement(final float movement, final float correction, final float velocity,

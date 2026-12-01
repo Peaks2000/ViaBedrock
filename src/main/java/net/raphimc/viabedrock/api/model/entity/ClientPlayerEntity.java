@@ -76,6 +76,7 @@ public class ClientPlayerEntity extends PlayerEntity {
     private Position3f prevPosition;
     private boolean prevOnGround;
     private final MovementPredictionTracker movementPredictions = new MovementPredictionTracker();
+    private final MovementPredictionTracker vehiclePredictions = new MovementPredictionTracker();
     private final Set<PlayerAuthInputData> authInputData = EnumSet.noneOf(PlayerAuthInputData.class);
     private final List<AuthInputBlockAction> authInputBlockActions = new ArrayList<>();
     private Set<InputFlag> inputFlags = EnumSet.noneOf(InputFlag.class);
@@ -97,6 +98,8 @@ public class ClientPlayerEntity extends PlayerEntity {
     private boolean cancelNextSwingPacket;
     private BlockBreakingInfo blockBreakingInfo;
     private boolean clientSwimming;
+    private boolean clientClimbing;
+    private boolean clientWaterContact;
 
     public ClientPlayerEntity(final UserConnection user, final long runtimeId, final UUID javaUuid, final PlayerAbilities abilities) {
         super(user, runtimeId, 1, javaUuid, abilities);
@@ -140,26 +143,29 @@ public class ClientPlayerEntity extends PlayerEntity {
         return this.paddlingRight;
     }
 
-    public void updateVehicleMovement(final Position3f position, final float javaYaw, final float javaPitch,
+    public void updateVehicleMovement(final Position3f javaPosition, final float javaYaw, final float javaPitch,
                                       final boolean onGround) {
         final Entity vehicle = this.user.get(EntityTracker.class).getEntityByRid(this.mountRuntimeId);
-        if (vehicle == null || !isBoat(vehicle)) {
+        if (vehicle == null || !vehicle.isBoat() || !vehicle.isControlledBy(this.uniqueId)) {
             this.vehicleRotation = null;
             return;
         }
 
-        vehicle.setPosition(position);
-        vehicle.setRotation(new Position3f(javaPitch, javaYaw, javaYaw));
-        vehicle.setOnGround(onGround);
-
-        // PlayerAuthInput uses the Bedrock actor position, while Java's vehicle packet contains the
-        // boat's unadjusted position. Bedrock boats use a 0.375 block network offset.
-        this.position = position.add(0F, 0.375F, 0F);
-        this.vehicleRotation = bedrockBoatRotation(javaYaw, javaPitch);
+        this.updateVehiclePrediction(vehicle, javaPosition.add(0F, vehicle.eyeOffset(), 0F),
+            bedrockBoatRotation(javaYaw, javaPitch), onGround);
     }
 
-    public boolean hasClientPredictedVehicle() {
-        return this.mountRuntimeId != -1 && this.vehicleRotation != null;
+    public void updateVehiclePrediction(final Entity vehicle, final Position3f bedrockPosition,
+                                        final Position2f bedrockRotation, final boolean onGround) {
+        vehicle.setPosition(bedrockPosition);
+        vehicle.setRotation(new Position3f(bedrockRotation.x(), bedrockRotation.y(), bedrockRotation.y()));
+        vehicle.setOnGround(onGround);
+        this.vehicleRotation = bedrockRotation;
+    }
+
+    public Entity clientPredictedVehicle() {
+        final Entity vehicle = this.vehicleRotation != null ? this.user.get(EntityTracker.class).getEntityByRid(this.mountRuntimeId) : null;
+        return vehicle != null && vehicle.isControlledBy(this.uniqueId) ? vehicle : null;
     }
 
     public Position2f vehicleRotation() {
@@ -170,19 +176,17 @@ public class ClientPlayerEntity extends PlayerEntity {
         return new Position2f(javaPitch, MathUtil.wrapDegrees(javaYaw + 90F));
     }
 
-    private static boolean isBoat(final Entity entity) {
-        return "minecraft:boat".equals(entity.type()) || "minecraft:chest_boat".equals(entity.type());
-    }
-
     @Override
     public void setMountEntityRuntimeId(final long runtimeId) {
-        super.setMountEntityRuntimeId(runtimeId);
-        if (runtimeId == -1) {
+        if (this.mountRuntimeId != runtimeId) {
             this.requestedDismount = false;
             this.paddlingLeft = false;
             this.paddlingRight = false;
             this.vehicleRotation = null;
+            this.movementPredictions.reset(this.age);
+            this.vehiclePredictions.reset(this.age);
         }
+        super.setMountEntityRuntimeId(runtimeId);
     }
 
     public void sendPlayerPositionPacketToClient(final Set<Relative> relatives) {
@@ -323,9 +327,31 @@ public class ClientPlayerEntity extends PlayerEntity {
     public void recordMovementPrediction(final Position3f movement) {
         this.movementPredictions.record(
             this.age, this.position, movement, this.onGround, this.horizontalCollision,
-            this.hasContinuousVerticalMovement(),
+            this.hasContinuousVerticalMovement() || this.clientWaterContact,
             this.gameSession.getMovementRewindHistorySize()
         );
+    }
+
+    public void recordTakeoff() {
+        this.movementPredictions.recordTakeoff(this.age);
+    }
+
+    public Position3f recordVehiclePrediction(final Entity vehicle) {
+        final Position3f position = vehicle.position();
+        final Position3f movement = this.vehiclePredictions.movementSinceLastSnapshot(position);
+        this.vehiclePredictions.record(this.age, position, movement, vehicle.isOnGround(), false, false,
+            this.gameSession.getMovementRewindHistorySize());
+        return movement;
+    }
+
+    public MovementPredictionTracker.Correction replayVehicleCorrection(final Entity vehicle, final long tick,
+                                                                         final Position3f position, final Position3f velocity,
+                                                                         final boolean onGround) {
+        if (!this.vehiclePredictions.acceptsCorrection(tick, this.age, this.gameSession.getMovementRewindHistorySize())) {
+            return null;
+        }
+        return this.vehiclePredictions.replay(tick, position, velocity, onGround, this.age, vehicle.position(),
+            vehicle.isOnGround(), false, false, false);
     }
 
     public boolean acceptsMovementCorrection(final long tick) {
@@ -337,7 +363,7 @@ public class ClientPlayerEntity extends PlayerEntity {
         final boolean verticalStabilizationInput = this.inputFlags.contains(InputFlag.SHIFT);
         return this.movementPredictions.replay(
             tick, position, velocity, onGround, this.age, this.position, this.onGround, this.horizontalCollision,
-            verticalStabilizationInput, this.hasContinuousVerticalMovement()
+            verticalStabilizationInput, this.hasContinuousVerticalMovement() || this.clientWaterContact
         );
     }
 
@@ -346,12 +372,17 @@ public class ClientPlayerEntity extends PlayerEntity {
         return this.abilities.getBooleanValue(AbilitiesIndex.Flying) || this.isOnClimbable();
     }
 
+    public void updateMovementEnvironment(final boolean climbing, final boolean waterContact) {
+        this.clientClimbing = climbing;
+        this.clientWaterContact = waterContact;
+    }
+
     /**
      * Uses both Bedrock's entity state and the translated world state. The latter avoids a
      * one-or-more-tick metadata delay when Java starts climbing a ladder or vine.
      */
     public boolean isOnClimbable() {
-        if (this.entityFlags().contains(ActorFlags.WALLCLIMBING)
+        if (this.clientClimbing || this.entityFlags().contains(ActorFlags.WALLCLIMBING)
             || this.entityFlags().contains(ActorFlags.IN_ASCENDABLE_BLOCK)
             || this.entityFlags().contains(ActorFlags.IN_SCAFFOLDING)) {
             return true;
