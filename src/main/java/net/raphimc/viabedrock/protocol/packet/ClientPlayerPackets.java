@@ -250,9 +250,10 @@ public final class ClientPlayerPackets {
                         wrapper.cancel();
                         return;
                     }
-                    final Position2f rotation = tick == clientPlayer.age() ? vehicleRotation : clientPlayer.vehicleRotation();
+                    final Position2f currentRotation = new Position2f(vehicle.rotation().x(), vehicle.rotation().y());
+                    final Position2f rotation = tick == clientPlayer.age() ? vehicleRotation : currentRotation;
                     if (!correction.changesClientMovement(vehicle.position(), vehicle.isOnGround())
-                        && rotation.equals(clientPlayer.vehicleRotation())) {
+                        && rotation.equals(currentRotation)) {
                         wrapper.cancel();
                         return;
                     }
@@ -589,6 +590,7 @@ public final class ClientPlayerPackets {
             final Set<InputFlag> prevInputFlags = clientPlayer.prevInputFlags();
             final boolean groundedJump = Boolean.TRUE.equals(
                 wrapper.user().getChannel().attr(PlayerFluidInput.GROUNDED_JUMP).getAndSet(null));
+            clientPlayer.updateRiderPosition(wrapper.user().getChannel().attr(PlayerFluidInput.RIDER_POSITION).getAndSet(null));
             clientPlayer.tick();
             if (groundedJump || prevOnGround && !clientPlayer.isOnGround() && clientPlayer.position().y() > prevPosition.y()
                 && clientPlayer.inputFlags().contains(InputFlag.JUMP)) {
@@ -745,7 +747,7 @@ public final class ClientPlayerPackets {
             }
             if (vehicle != null) {
                 wrapper.write(Types.BOOLEAN, true); // Vehicle Rotation value present
-                wrapper.write(BedrockTypes.POSITION_2F, clientPlayer.vehicleRotation()); // vehicle rotation
+                wrapper.write(BedrockTypes.POSITION_2F, new Position2f(vehicle.rotation().x(), vehicle.rotation().y()));
             } else {
                 wrapper.write(Types.BOOLEAN, false); // no Vehicle Rotation value
             }

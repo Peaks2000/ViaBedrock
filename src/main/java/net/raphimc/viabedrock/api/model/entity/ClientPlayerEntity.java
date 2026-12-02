@@ -90,7 +90,6 @@ public class ClientPlayerEntity extends PlayerEntity {
     private boolean requestedDismount = false;
     private boolean paddlingLeft;
     private boolean paddlingRight;
-    private Position2f vehicleRotation;
 
     // Misc data
     private GameType gameType;
@@ -145,9 +144,8 @@ public class ClientPlayerEntity extends PlayerEntity {
 
     public void updateVehicleMovement(final Position3f javaPosition, final float javaYaw, final float javaPitch,
                                       final boolean onGround) {
-        final Entity vehicle = this.user.get(EntityTracker.class).getEntityByRid(this.mountRuntimeId);
-        if (vehicle == null || !vehicle.isBoat() || !vehicle.isControlledBy(this.uniqueId)) {
-            this.vehicleRotation = null;
+        final Entity vehicle = this.clientPredictedVehicle();
+        if (vehicle == null) {
             return;
         }
 
@@ -160,16 +158,22 @@ public class ClientPlayerEntity extends PlayerEntity {
         vehicle.setPosition(bedrockPosition);
         vehicle.setRotation(new Position3f(bedrockRotation.x(), bedrockRotation.y(), bedrockRotation.y()));
         vehicle.setOnGround(onGround);
-        this.vehicleRotation = bedrockRotation;
     }
 
     public Entity clientPredictedVehicle() {
-        final Entity vehicle = this.vehicleRotation != null ? this.user.get(EntityTracker.class).getEntityByRid(this.mountRuntimeId) : null;
-        return vehicle != null && vehicle.isControlledBy(this.uniqueId) ? vehicle : null;
+        final Entity vehicle = this.mountRuntimeId != -1 ? this.user.get(EntityTracker.class).getEntityByRid(this.mountRuntimeId) : null;
+        return vehicle != null && vehicle.position() != null && vehicle.isBoat() && vehicle.isControlledBy(this.uniqueId) ? vehicle : null;
     }
 
-    public Position2f vehicleRotation() {
-        return this.vehicleRotation;
+    public void syncVehiclePosition(final Entity vehicle, final Position3f position, final Position2f rotation, final boolean onGround) {
+        this.vehiclePredictions.reset(this.age);
+        this.updateVehiclePrediction(vehicle, position, rotation, onGround);
+    }
+
+    public void updateRiderPosition(final double[] feet) {
+        if (this.mountRuntimeId != -1 && feet != null) {
+            this.position = new Position3f((float) feet[0], (float) feet[1] + this.eyeOffset(), (float) feet[2]);
+        }
     }
 
     public static Position2f bedrockBoatRotation(final float javaYaw, final float javaPitch) {
@@ -182,7 +186,6 @@ public class ClientPlayerEntity extends PlayerEntity {
             this.requestedDismount = false;
             this.paddlingLeft = false;
             this.paddlingRight = false;
-            this.vehicleRotation = null;
             this.movementPredictions.reset(this.age);
             this.vehiclePredictions.reset(this.age);
         }

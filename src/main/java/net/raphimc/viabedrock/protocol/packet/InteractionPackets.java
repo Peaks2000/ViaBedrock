@@ -17,7 +17,6 @@
  */
 package net.raphimc.viabedrock.protocol.packet;
 
-import java.util.ArrayList;
 import com.viaversion.viaversion.api.minecraft.BlockFace;
 import com.viaversion.viaversion.api.minecraft.BlockPosition;
 import com.viaversion.viaversion.api.protocol.packet.PacketWrapper;
@@ -250,57 +249,20 @@ public final class InteractionPackets {
                 return;
             }
 
-            final Entity passenger = entityTracker.getEntityByUid(linkType.toEntityUniqueId());
-            switch (linkType.type()) {
-                case Riding, Passenger -> {
-                    if (passenger == null) {
-                        wrapper.cancel();
-                        return;
-                    }
-                    vehicle.addPassenger(passenger.uniqueId(), linkType.type() == ActorLinkType.Riding);
-
-                    wrapper.write(Types.VAR_INT, vehicle.javaId()); // vehicle
-                    final List<Integer> passengers = new ArrayList<>();
-                    for (long passengerUid : vehicle.passengers()) {
-                        final Entity tracked = entityTracker.getEntityByUid(passengerUid);
-                        if (tracked != null) {
-                            passengers.add(tracked.javaId());
-                        }
-                    }
-                    wrapper.write(Types.VAR_INT, passengers.size());
-                    for (int passengerId : passengers) {
-                        wrapper.write(Types.VAR_INT, passengerId);
-                    }
-
-                    if (passenger.uniqueId() == entityTracker.getClientPlayer().uniqueId()) { // TODO: This could be applied to all passengers not just players
-                        // The player is now riding an entity, update the state
-                        entityTracker.getClientPlayer().setMountEntityRuntimeId(vehicle.runtimeId());
-                    }
+            if (linkType.type() == ActorLinkType.None) {
+                entityTracker.unlinkPassenger(vehicle, linkType.toEntityUniqueId());
+            } else {
+                final Entity passenger = entityTracker.getEntityByUid(linkType.toEntityUniqueId());
+                if (passenger == null || passenger == vehicle) {
+                    wrapper.cancel();
+                    return;
                 }
-                case None -> { // Remove
-                    // Passenger may already be despawned, but its uid can still be in the vehicle's passenger list
-                    vehicle.removePassenger(linkType.toEntityUniqueId());
-
-                    wrapper.write(Types.VAR_INT, vehicle.javaId()); // vehicle
-                    final List<Integer> passengers = new ArrayList<>();
-                    for (long passengerUid : vehicle.passengers()) {
-                        final Entity tracked = entityTracker.getEntityByUid(passengerUid);
-                        if (tracked != null) {
-                            passengers.add(tracked.javaId());
-                        }
-                    }
-                    wrapper.write(Types.VAR_INT, passengers.size());
-                    for (int passengerId : passengers) {
-                        wrapper.write(Types.VAR_INT, passengerId);
-                    }
-
-                    if (linkType.toEntityUniqueId() == entityTracker.getClientPlayer().uniqueId()
-                        && entityTracker.getClientPlayer().mountEntityRuntimeId() == vehicle.runtimeId()) {
-                        // The player is no longer riding an entity, update the state
-                        entityTracker.getClientPlayer().setMountEntityRuntimeId(-1);
-                    }
+                final Entity previous = entityTracker.linkPassenger(vehicle, passenger, linkType.type() == ActorLinkType.Riding);
+                if (previous != null) {
+                    PlayerActionPacketFactory.sendJavaSetPassengers(wrapper.user(), previous);
                 }
             }
+            PlayerActionPacketFactory.writeJavaSetPassengers(wrapper, vehicle);
         });
 
     }

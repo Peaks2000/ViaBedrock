@@ -12,6 +12,7 @@ public record PlayerFluidInput(boolean swimming, boolean inFluid, float velocity
     // A JDK array keeps the handoff usable across the isolated ViaBedrock classloader.
     public static final AttributeKey<float[]> KEY = AttributeKey.valueOf("viafabricplus:player_fluid_input");
     public static final AttributeKey<Boolean> GROUNDED_JUMP = AttributeKey.valueOf("viafabricplus:grounded_jump");
+    public static final AttributeKey<double[]> RIDER_POSITION = AttributeKey.valueOf("viafabricplus:rider_position");
 
     public static PlayerFluidInput decode(final float[] input) {
         return new PlayerFluidInput(input[0] != 0, input[1] != 0, input[2], input[3], input[4],

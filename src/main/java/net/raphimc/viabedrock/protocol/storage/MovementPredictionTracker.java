@@ -26,16 +26,19 @@ public final class MovementPredictionTracker {
     private final NavigableMap<Long, Snapshot> snapshots = new TreeMap<>();
 
     private long lastPositionSyncTick = -1;
+    private long lastCorrectionTick = -1;
     private long lastTakeoffTick = -1;
 
     public void reset(final long tick) {
         this.snapshots.clear();
         this.lastPositionSyncTick = tick;
+        this.lastCorrectionTick = -1;
         this.lastTakeoffTick = -1;
     }
 
     public boolean acceptsCorrection(final long tick, final long currentTick, final int rewindHistorySize) {
-        return tick > this.lastPositionSyncTick && tick <= currentTick && tick >= currentTick - rewindHistorySize;
+        return tick > this.lastPositionSyncTick && tick >= this.lastCorrectionTick
+            && tick <= currentTick && tick >= currentTick - rewindHistorySize;
     }
 
     public void recordTakeoff(final long tick) {
@@ -72,7 +75,13 @@ public final class MovementPredictionTracker {
                              final boolean authoritativeOnGround, final long currentTick, final Position3f currentPosition,
                              final boolean currentOnGround, final boolean currentHorizontalCollision, final boolean verticalStabilizationInput,
                              final boolean currentContinuousVerticalMovement) {
+        if (tick < this.lastCorrectionTick) {
+            return new Correction(currentPosition, currentOnGround, false, false, false, false);
+        }
         final Snapshot correctedSnapshot = this.snapshots.get(tick);
+        if (tick <= currentTick) {
+            this.lastCorrectionTick = tick;
+        }
         if (correctedSnapshot == null || tick > currentTick) {
             return new Correction(authoritativePosition, authoritativeOnGround, false, false, false, false);
         }

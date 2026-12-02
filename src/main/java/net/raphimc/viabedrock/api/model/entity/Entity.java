@@ -275,6 +275,9 @@ public class Entity {
     }
 
     public void addPassenger(final long passengerUniqueId, final boolean controlling) {
+        if (!controlling && this.passengers.contains(passengerUniqueId) && !this.isControlledBy(passengerUniqueId)) {
+            return;
+        }
         this.passengers.remove(passengerUniqueId);
         this.passengers.add(controlling ? 0 : this.passengers.size(), passengerUniqueId);
         if (controlling) {

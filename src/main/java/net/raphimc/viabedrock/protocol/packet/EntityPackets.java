@@ -248,7 +248,7 @@ public final class EntityPackets {
             final ClientPlayerEntity clientPlayer = entityTracker.getClientPlayer();
             if (entity == clientPlayer.clientPredictedVehicle()) {
                 if (teleported || forceMoveLocalEntity) {
-                    clientPlayer.updateVehiclePrediction(entity, position, new Position2f(pitch, yaw), onGround);
+                    clientPlayer.syncVehiclePosition(entity, position, new Position2f(pitch, yaw), onGround);
                     ClientPlayerPackets.writeJavaVehicleMove(wrapper, entity);
                 } else {
                     wrapper.cancel();
@@ -338,7 +338,7 @@ public final class EntityPackets {
                     final Position3f position = entity.position().withOptionalCoordinates(hasX, x, hasY, y, hasZ, z);
                     final Position2f rotation = new Position2f(hasPitch ? MathUtil.byte2Float(pitch) : entity.rotation().x(),
                         hasYaw ? MathUtil.byte2Float(yaw) : entity.rotation().y());
-                    clientPlayer.updateVehiclePrediction(entity, position, rotation, onGround);
+                    clientPlayer.syncVehiclePosition(entity, position, rotation, onGround);
                     ClientPlayerPackets.writeJavaVehicleMove(wrapper, entity);
                 } else {
                     wrapper.cancel();
