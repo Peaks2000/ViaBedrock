@@ -76,3 +76,10 @@ ViaBedrock would not have been possible without the following projects:
 - [wiki.bedrock.dev](https://wiki.bedrock.dev): Documentation of various technical aspects of Bedrock Edition
 
 Additionally ViaBedrock uses assets and data dumps from other projects: See the `Data Asset Sources.md` file for more information.
+
+## More credits 
+Inventory concepts adapted from Exterminate5573/ViaBedrock PR #3
+
+RapiMC for original ViaBedrock https://github.com/ViaVersionAddons/ViaBedrock
+
+Fork-specific provenance and redistributed notices are documented in THIRD_PARTY_NOTICES.md.
